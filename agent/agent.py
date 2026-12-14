@@ -1,5 +1,6 @@
 import asyncio
 import sys
+import httpx2
 
 from google.genai import types, errors
 from mcp import Client, StdioServerParameters
@@ -19,6 +20,10 @@ from interfaces.terminal import (
 def send_message(chat, message):
     try:
         return chat.send_message(message)
+
+    except httpx2.RequestError:
+        print("PCAgent: Bağlantı hatası. İnternet bağlantınızı kontrol edin.")
+        return None
 
     except errors.APIError as error:
         if error.code == 503:
