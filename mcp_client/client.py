@@ -10,7 +10,10 @@ async def execute_tool(client, tool_name, arguments):
     result = await client.call_tool(tool_name, arguments)
 
     if result.is_error:
-        return {"error": str(result.content)}
+        if result.content:
+            return {"error": result.content[0].text}
+
+        return {"error": "Araç çalıştırılırken hata oluştu."}
 
     if result.structured_content is not None:
         return result.structured_content
