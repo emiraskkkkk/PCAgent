@@ -7,6 +7,13 @@ from mcp import Client, StdioServerParameters
 from agent.llm import client, MODEL, convert_tools
 from agent.prompts import SYSTEM_PROMPT
 from mcp_client.client import execute_tool
+from interfaces.terminal import (
+    show_header,
+    show_step,
+    show_tool,
+    show_result,
+    show_answer
+)
 
 
 def send_message(chat, message):
@@ -49,15 +56,12 @@ async def main():
     )
 
     async with Client(server) as mcp_client:
-        print("MCP Server bağlantısı başarılı.")
-
         tools = await mcp_client.list_tools()
         gemini_tools = convert_tools(tools.tools)
 
         chat = create_chat(gemini_tools)
 
-        print("PCAgent başlatıldı.")
-        print("Çıkmak için 'exit' yazabilirsiniz.\n")
+        show_header(len(tools.tools))
 
         while True:
             message = input("Sen: ").strip()
@@ -77,21 +81,22 @@ async def main():
                 if not response.function_calls:
                     break
 
-                print(f"\n[Agent] Karar turu: {step + 1}")
+                show_step(step + 1)
 
                 tool_responses = []
 
                 for call in response.function_calls:
-                    print(f"\n[MCP] Araç: {call.name}")
-                    print(f"[MCP] Parametreler: {call.args}")
+                    arguments = call.args or {}
+
+                    show_tool(call.name, arguments)
 
                     data = await execute_tool(
                         mcp_client,
                         call.name,
-                        call.args or {}
+                        arguments
                     )
 
-                    print(f"[MCP] Sonuç: {data}")
+                    show_result(data)
 
                     if call.name in ("find_large_files", "find_large_folders"):
                         for key in ("files", "folders"):
@@ -128,7 +133,7 @@ async def main():
                 chat = create_chat(gemini_tools)
                 continue
 
-            print(f"\nPCAgent: {response.text}\n")
+            show_answer(response.text or "Yanıt alınamadı.")
 
 
 if __name__ == "__main__":
